@@ -4,14 +4,10 @@ Run one systemd service per desktop user. XFCE runs directly on TigerVNC's X11
 server; computer-use captures and controls that same desktop without a portal.
 The session survives VNC disconnections and starts at boot.
 
-This follows the per-user TigerVNC/XFCE arrangement on the reference host. Its
-localhost-only, unauthenticated listener is appropriate behind an SSH tunnel.
-For an existing remotely accessible WayVNC deployment, these files instead
-preserve the listening address, port, full username/password, and TLS certificate.
-Only X509Plain is advertised. The password is stored as a SHA-512 crypt hash in
-a user-owned mode-0600 file, checked through a dedicated PAM service. It does
-not change the user's Unix password or truncate the VNC password to eight bytes.
-See [TigerVNC authentication options](https://tigervnc.org/doc/Xvnc.html).
+This follows the reference host: passwordless VNC bound only to IPv4/IPv6
+loopback (`-localhost yes -SecurityTypes None`). Use an SSH tunnel for remote
+access. Existing VNC port numbers are retained; old passwords and certificates
+are not used. Local processes can connect without a VNC password.
 
 ## Prepare a migration (Debian 13)
 
@@ -20,11 +16,11 @@ Install the desktop and server:
 ```sh
 sudo apt-get install --no-install-recommends \
   xfce4 xfce4-terminal tigervnc-standalone-server tigervnc-tools \
-  xclip xauth dbus-x11 libpam-pwdfile openssl xdg-desktop-portal-gtk
+  xclip xauth dbus-x11 xdg-desktop-portal-gtk
 ```
 
-Choose unused X display numbers independently of the public VNC ports. For
-example, with existing authenticated `~/.config/wayvnc/config` files:
+Choose unused X display numbers independently of the VNC ports. For
+example, with existing `~/.config/wayvnc/config` files:
 
 ```sh
 sudo python3 deploy/migrate-wayvnc.py mimi --display 10
@@ -79,20 +75,19 @@ require removing the Wayland backend or its build dependencies.
 ## Verify before removing COSMIC
 
 ```sh
-sudo python3 deploy/check-vnc.py /home/mimi/.config/wayvnc/config
-sudo python3 deploy/check-vnc.py /home/yanxiang/.config/wayvnc/config
+python3 deploy/check-vnc.py 5900
+python3 deploy/check-vnc.py 5901
 ```
 
-This verifies the advertised security types, pins the original TLS certificate,
-rejects an incorrect password, logs in with the original credentials, and
-receives a complete framebuffer. It never prints passwords. Use `--host HOST`
-to test a reachable remote address. The checker uses only Python's standard
-library and does not send keyboard or pointer input.
+This verifies that only passwordless authentication is advertised and receives
+a complete framebuffer. Repeat with `--host ::1` for IPv6 loopback. The checker
+uses only Python's standard library and sends no keyboard or pointer input.
+Run `sudo ss -ltnp` and confirm the VNC ports listen only on `127.0.0.1` and
+`[::1]`, never `0.0.0.0`, `[::]`, or an external address.
 
 Also call MCP `control`, `monitors`, `screenshot`, and `windows`; test input in
 a disposable window, then release control. Verify both service instances are
-enabled and repeat the checks after a service restart. A localhost test does
-not establish reachability through an external firewall.
+enabled and repeat the checks after a service restart.
 
 Once the new desktops pass, remove the installed COSMIC packages and the unused
 outer compositor/VNC stack. Review apt's removal list before proceeding:
@@ -120,7 +115,15 @@ sudo systemctl restart xfce-vnc@mimi
 sudo journalctl -u xfce-vnc@mimi -b
 ```
 
-TigerVNC writes desktop logs under `~/.config/tigervnc/`. A compatible VNC viewer
-should use the same host, explicit TCP port, username, password, and certificate
-trust as before. With TigerVNC Viewer, use `host::5900` for an explicit port.
-The X display number (`:10`) is independent of the public port (`5900`).
+TigerVNC writes desktop logs under `~/.config/tigervnc/`. For remote access,
+forward a local port over SSH, then point your VNC viewer at that local port:
+
+```sh
+ssh -N -L 15900:127.0.0.1:5900 mimi@YOUR_HOST
+# In another terminal:
+vncviewer 127.0.0.1::15900
+```
+
+For yanxiang, forward `15901:127.0.0.1:5901` and connect to
+`127.0.0.1::15901`. SSH handles authentication and encryption. No VNC password
+is required. The X display number (`:10`) is independent of the VNC port (`5900`).

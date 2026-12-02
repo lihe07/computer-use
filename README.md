@@ -8,7 +8,7 @@ RemoteDesktop and libei.
 ## Headless XFCE with VNC
 
 Use the [XFCE deployment guide](deploy/README.md) for persistent per-user
-TigerVNC desktops, migration from COSMIC/WayVNC, and an authenticated VNC
+TigerVNC desktops, migration from COSMIC/WayVNC, and a passwordless localhost VNC
 health check. XFCE/X11 is the recommended setup for headless hosts.
 
 ## Running on XFCE/X11
