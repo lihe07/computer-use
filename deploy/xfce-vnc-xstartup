@@ -1,0 +1,13 @@
+#!/bin/sh
+set -eu
+unset SESSION_MANAGER WAYLAND_DISPLAY
+export XDG_SESSION_TYPE=x11 XDG_CURRENT_DESKTOP=XFCE XDG_SESSION_DESKTOP=xfce
+export XAUTHORITY="$HOME/.Xauthority"
+# Keep activation on the user's existing bus pointed at the new desktop.
+export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"
+systemctl --user unset-environment WAYLAND_DISPLAY
+dbus-update-activation-environment --systemd DISPLAY XAUTHORITY XDG_SESSION_TYPE XDG_CURRENT_DESKTOP XDG_SESSION_DESKTOP WAYLAND_DISPLAY=
+if command -v fcitx5 >/dev/null 2>&1; then
+    export GTK_IM_MODULE=fcitx QT_IM_MODULE=fcitx XMODIFIERS=@im=fcitx
+fi
+exec startxfce4

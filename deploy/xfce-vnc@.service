@@ -1,0 +1,18 @@
+[Unit]
+Description=TigerVNC + XFCE desktop for %i
+After=network.target
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User=%i
+WorkingDirectory=~
+EnvironmentFile=/etc/xfce-vnc/%i.env
+ExecStart=/usr/bin/tigervncserver ${VNC_DISPLAY} -fg -localhost no -interface ${VNC_ADDRESS} -rfbport ${VNC_PORT} -geometry ${VNC_GEOMETRY} -depth 24 -SecurityTypes X509Plain -PlainUsers %i -PAMService xfce-vnc-%i -X509Cert ${VNC_CERT} -X509Key ${VNC_KEY} -xstartup /usr/local/bin/xfce-vnc-xstartup -AlwaysShared
+Restart=always
+RestartSec=5
+TimeoutStopSec=20
+
+[Install]
+WantedBy=multi-user.target

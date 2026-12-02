@@ -5,6 +5,12 @@ GetImage for screenshots, XTEST for input, EWMH for window management, and
 RandR 1.5 for monitor layout. COSMIC uses xdg-desktop-portal
 RemoteDesktop and libei.
 
+## Headless XFCE with VNC
+
+Use the [XFCE deployment guide](deploy/README.md) for persistent per-user
+TigerVNC desktops, migration from COSMIC/WayVNC, and an authenticated VNC
+health check. XFCE/X11 is the recommended setup for headless hosts.
+
 ## Running on XFCE/X11
 
 Run the MCP server from the graphical session as the desktop user. It selects
